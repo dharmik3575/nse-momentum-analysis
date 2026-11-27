@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSE Factor Momentum | 2,400-Run Multi-Horizon Sweep Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">FM</div>
+        <div>
+          <div class="brand-title">NSE Factor Momentum Research</div>
+          <div class="brand-sub">2,400 Multi-Horizon Backtests (Apr 2016 – Nov 2026) · Post-Tax &amp; Post-Charge</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="explorer">📊 Sweep Explorer</button>
+        <button class="nav-tab" data-tab="about">📘 About the Strategy</button>
+        <button class="nav-tab" data-tab="report">📑 Full Analysis Report</button>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary" href="data/colab_sweep_results.csv" download="colab_sweep_results.csv">⬇ Download Raw CSV</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: SWEEP EXPLORER ==================== -->
+    <section id="tab-explorer" class="tab-panel active">
+      <!-- KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Matching Configurations</div>
+          <div class="kpi-value" id="kpi-count">2,400</div>
+          <div class="kpi-sub" id="kpi-elite-sub">249 Elite (Calmar ≥ 0.6, CAGR ≥ 15%)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Best Post-Tax CAGR</div>
+          <div class="kpi-value text-emerald" id="kpi-best-cagr">—</div>
+          <div class="kpi-sub" id="kpi-best-cagr-sub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Mean Post-Tax CAGR</div>
+          <div class="kpi-value text-blue" id="kpi-mean-cagr">—</div>
+          <div class="kpi-sub" id="kpi-median-cagr-sub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Best Calmar Ratio</div>
+          <div class="kpi-value text-cyan" id="kpi-best-calmar">—</div>
+          <div class="kpi-sub" id="kpi-best-calmar-sub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Positive Alpha Rate</div>
+          <div class="kpi-value text-amber" id="kpi-pos-alpha">—</div>
+          <div class="kpi-sub" id="kpi-mean-alpha-sub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Mean Max Drawdown</div>
+          <div class="kpi-value text-rose" id="kpi-mean-mdd">—</div>
+          <div class="kpi-sub" id="kpi-worst-mdd-sub">—</div>
+        </div>
+      </div>
+
+      <!-- Filter Panel -->
+      <div class="filter-panel">
+        <div class="filter-header">
+          <div class="filter-title">🎛️ Filter Parameter Space</div>
+          <div class="preset-group">
+            <span style="font-size:0.75rem;color:var(--text-muted);margin-right:0.25rem;">Quick Presets:</span>
+            <button class="btn btn-sm btn-preset" id="preset-risk-adj">🏆 Best Risk-Adjusted</button>
+            <button class="btn btn-sm btn-preset" id="preset-max-ret">🚀 Max Return</button>
+            <button class="btn btn-sm btn-preset" id="preset-conservative">🛡️ Conservative</button>
+            <button class="btn btn-sm" id="btn-reset-filters">↺ Reset All</button>
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div class="filter-item">
+            <label for="f-universe">Universe</label>
+            <select id="f-universe">
+              <option value="ALL">All Universes (5)</option>
+              <option value="niftysmallcap250">Nifty Smallcap 250</option>
+              <option value="niftymidcap150">Nifty Midcap 150</option>
+              <option value="nifty500">Nifty 500</option>
+              <option value="nifty100">Nifty 100</option>
+              <option value="nifty50">Nifty 50</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="f-frequency">Rebalance Frequency</label>
+            <select id="f-frequency">
+              <option value="ALL">All Frequencies</option>
+              <option value="MONTHLY">Monthly</option>
+              <option value="WEEKLY">Weekly</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="f-lookback">Lookback Profile</label>
+            <select id="f-lookback">
+              <option value="ALL">All 12 Profiles</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="f-exit">Exit Mode</label>
+            <select id="f-exit">
+              <option value="ALL">All Exit Modes</option>
+              <option value="RANK_ONLY">RANK_ONLY</option>
+              <option value="COMPOSITE_STOP">COMPOSITE_STOP</option>
+              <option value="INDEX_REGIME">INDEX_REGIME</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="f-weighting">Weighting</label>
+            <select id="f-weighting">
+              <option value="ALL">All Weightings</option>
+              <option value="EQUAL">EQUAL</option>
+              <option value="SCORE_TILTED">SCORE_TILTED</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="f-topn">Portfolio Size (Top N)</label>
+            <select id="f-topn">
+              <option value="ALL">All (10 &amp; 15)</option>
+              <option value="10">Top 10</option>
+              <option value="15">Top 15</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="f-buffer">Fill From Buffer</label>
+            <select id="f-buffer">
+              <option value="ALL">All</option>
+              <option value="true">True</option>
+              <option value="false">False</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label>Quality Filter</label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="f-elite" />
+              <span>Elite Only (Calmar ≥ 0.6)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Charts Grid -->
+      <div class="charts-grid">
+        <!-- Chart 1: Risk vs Return Scatter -->
+        <div class="chart-card full-width">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Risk vs. Return Frontier (All Filtered Runs)</div>
+              <div class="chart-desc">Max Drawdown % vs. Post-Tax CAGR % — bubble size reflects Calmar Ratio. Click any point to inspect full configuration.</div>
+            </div>
+            <div class="chart-controls">
+              <select id="scatter-color-by">
+                <option value="universe_key">Color by: Universe</option>
+                <option value="exit_mode">Color by: Exit Mode</option>
+                <option value="frequency">Color by: Frequency</option>
+                <option value="lookback_scheme">Color by: Lookback</option>
+              </select>
+            </div>
+          </div>
+          <div id="chart-scatter" class="plot-box tall"></div>
+        </div>
+
+        <!-- Chart 2: Universe x Lookback Heatmap -->
+        <div class="chart-card full-width">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Universe × Lookback Scheme Matrix</div>
+              <div class="chart-desc">Longer 6M &amp; 12M horizons dominate across every universe, while 1M-heavy profiles consistently underperform.</div>
+            </div>
+            <div class="chart-controls">
+              <select id="heatmap-metric">
+                <option value="post_tax_cagr_pct|mean">Metric: Mean Post-Tax CAGR %</option>
+                <option value="post_tax_cagr_pct|max">Metric: Max Post-Tax CAGR %</option>
+                <option value="calmar_ratio|mean">Metric: Mean Calmar Ratio</option>
+                <option value="alpha_cagr_pct|mean">Metric: Mean Alpha CAGR %</option>
+              </select>
+            </div>
+          </div>
+          <div id="chart-heatmap" class="plot-box tall"></div>
+        </div>
+
+        <!-- Chart 3: Lookback Ranking -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Lookback Profile Ranking</div>
+              <div class="chart-desc">Mean Post-Tax CAGR % &amp; Mean Alpha % across all 12 lookback weightings.</div>
+            </div>
+          </div>
+          <div id="chart-lookback" class="plot-box"></div>
+        </div>
+
+        <!-- Chart 4: Horizon Weight Correlations -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Horizon Weight Correlation with Performance</div>
+              <div class="chart-desc">Correlation of 1M, 3M, 6M, and 12M weights against Post-Tax CAGR &amp; Calmar Ratio.</div>
+            </div>
+          </div>
+          <div id="chart-correlations" class="plot-box"></div>
+        </div>
+
+        <!-- Chart 5: Exit Mode Trade-off -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Exit Mode Trade-Off &amp; Cash Drag</div>
+              <div class="chart-desc">Comparing Mean CAGR, Mean Max Drawdown, and Idle Cash % across exit rules.</div>
+            </div>
+          </div>
+          <div id="chart-exit" class="plot-box"></div>
+        </div>
+
+        <!-- Chart 6: Weekly vs Monthly Friction & Tax -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Weekly vs. Monthly: Friction &amp; Tax Erosion</div>
+              <div class="chart-desc">Average Statutory Charges, DP Fees, STCG, and LTCG Taxes paid over the 10-year test.</div>
+            </div>
+          </div>
+          <div id="chart-friction" class="plot-box"></div>
+        </div>
+
+        <!-- Chart 7: CAGR Distribution -->
+        <div class="chart-card full-width">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Post-Tax CAGR Distribution</div>
+              <div class="chart-desc">Spread of returns across the active filtered configurations.</div>
+            </div>
+          </div>
+          <div id="chart-hist" class="plot-box" style="height:300px;"></div>
+        </div>
+      </div>
+
+      <!-- Leaderboard Table -->
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div>
+            <div class="chart-title">Configuration Leaderboard</div>
+            <div class="chart-desc">Click any column header to sort, or click any row to open the full 44-metric breakdown.</div>
+          </div>
+          <div class="table-search">
+            <input type="text" id="table-search-input" placeholder="Search universe, lookback, exit mode..." />
+            <select id="table-page-size" style="background:var(--bg-input);border:1px solid var(--border-light);color:var(--text-primary);padding:0.45rem 0.6rem;border-radius:8px;font-size:0.82rem;">
+              <option value="25">25 rows</option>
+              <option value="50">50 rows</option>
+              <option value="100">100 rows</option>
+            </select>
+            <button class="btn btn-sm" id="btn-export-filtered">⬇ Export Filtered CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="leaderboard-table">
+            <thead>
+              <tr>
+                <th data-col="universe_key">Universe</th>
+                <th data-col="frequency">Freq</th>
+                <th data-col="lookback_scheme">Lookback</th>
+                <th data-col="exit_mode">Exit Mode</th>
+                <th data-col="weighting_mode">Weighting</th>
+                <th data-col="fill_from_buffer">Buffer</th>
+                <th data-col="top_n">Top N</th>
+                <th data-col="post_tax_cagr_pct" class="sort-desc">Post-Tax CAGR</th>
+                <th data-col="pre_tax_cagr_pct">Pre-Tax CAGR</th>
+                <th data-col="alpha_cagr_pct">Alpha</th>
+                <th data-col="calmar_ratio">Calmar</th>
+                <th data-col="sharpe_ratio">Sharpe</th>
+                <th data-col="max_drawdown_pct">Max DD</th>
+                <th data-col="win_rate_pct">Win %</th>
+                <th data-col="profit_factor">Profit Factor</th>
+                <th data-col="total_trades">Trades</th>
+                <th data-col="avg_cash_allocation_pct">Cash %</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <div id="pagination-info">Showing 1–25 of 2,400</div>
+          <div class="page-btns">
+            <button class="btn btn-sm" id="page-prev">← Prev</button>
+            <span id="page-num" class="mono">Page 1</span>
+            <button class="btn btn-sm" id="page-next">Next →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ABOUT THE STRATEGY ==================== -->
+    <section id="tab-about" class="tab-panel">
+      <div class="prose-container">
+        <div class="hero-banner">
+          <h1>How the NSE Factor Momentum Strategy Works</h1>
+          <p>
+            A plain-English guide to the systematic quantitative model tested across 2,400 parameter variations on Indian equities from April 2016 to November 2026 — starting with ₹1,50,000 capital and accounting for real Indian brokerage, statutory fees, and capital gains taxes.
+          </p>
+        </div>
+
+        <div class="section-card">
+          <h2>🧭 1. The Core Idea: Risk-Adjusted Cross-Sectional Momentum</h2>
+          <p>
+            Momentum investing is based on a simple empirical observation: stocks that have outperformed their peers on a volatility-adjusted basis over the past 6–12 months tend to continue outperforming over the near term, while laggards tend to keep lagging.
+          </p>
+          <p style="margin-top:0.6rem;">
+            Instead of buying stocks blindly on raw returns (which favors erratic, high-beta spikes), this strategy scores every stock by its <strong>Sharpe-like Momentum Ratio</strong> across up to four lookback windows (1M, 3M, 6M, and 12M), standardizes those scores across the universe using Z-scores, and holds only the top-ranked stocks.
+          </p>
+
+          <div class="step-grid">
+            <div class="step-box">
+              <div class="step-num">Step 1 · Universe</div>
+              <h4>Survivorship-Bias-Free Constituents</h4>
+              <p>Uses point-in-time historical index snapshots (Nifty 50, Nifty 100, Midcap 150, Smallcap 250, Nifty 500) so delisted/demoted stocks aren't hidden.</p>
+            </div>
+            <div class="step-box">
+              <div class="step-num">Step 2 · Scoring</div>
+              <h4>Multi-Horizon Z-Score Blend</h4>
+              <p>Computes 1M, 3M, 6M, and 12M returns divided by 1-year annualized volatility, standardizes cross-sectionally, and blends with profile weights.</p>
+            </div>
+            <div class="step-box">
+              <div class="step-num">Step 3 · Selection</div>
+              <h4>Top-N &amp; Buffer Retention</h4>
+              <p>Buys the Top 10 or Top 15 stocks. Existing holdings stay in the portfolio as long as they remain inside a wider buffer rank (18–25) to reduce churn.</p>
+            </div>
+            <div class="step-box">
+              <div class="step-num">Step 4 · Risk &amp; Taxes</div>
+              <h4>Exit Rules &amp; Net Compounding</h4>
+              <p>Tests Rank-Only, Trailing ATR Stops, and Index 200-SMA Regime filters — deducting exact Zerodha delivery charges and annual FY taxes.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2>📐 2. Scoring Math &amp; Lookback Horizons</h2>
+          <p>On each Weekly or Monthly rebalance date, every eligible stock in the index is evaluated across four trading-day windows:</p>
+          <ul>
+            <li><strong>1-Month (21 trading days)</strong>, <strong>3-Month (63 days)</strong>, <strong>6-Month (126 days)</strong>, and <strong>12-Month (252 days)</strong>.</li>
+            <li>Each horizon return is divided by the stock's <strong>1-Year Annualized Volatility</strong> to reward smooth trends over wild price swings.</li>
+            <li>Each ratio is converted into a cross-sectional <strong>Z-score</strong> (how many standard deviations above/below the universe average the stock sits).</li>
+          </ul>
+          <div class="formula-box">
+            Composite Score = w_1m · Z(1M) + w_3m · Z(3M) + w_6m · Z(6M) + w_12m · Z(12M)
+          </div>
+          <p>The sweep tests <strong>12 distinct weight profiles</strong> ranging from pure long-term (<code>6M_12M_BASELINE: 0/0/50/50</code>) to balanced multi-horizon blends (<code>10/10/40/40</code>) to aggressive short-term tilts (<code>40/40/10/10</code>).</p>
+        </div>
+
+        <div class="section-card">
+          <h2>🛡️ 3. The Three Exit Modes Explained</h2>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Exit Mode</th>
+                  <th>How It Enters</th>
+                  <th>When It Sells</th>
+                  <th>Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>RANK_ONLY</strong></td>
+                  <td>Buys highest-ranked stocks regardless of technical stop</td>
+                  <td>Only when rank drops outside the buffer cutoff or stock leaves the index</td>
+                  <td>Stays ~98% invested at all times. Highest CAGR, deepest bear-market drawdowns.</td>
+                </tr>
+                <tr>
+                  <td><strong>COMPOSITE_STOP</strong></td>
+                  <td>Requires price ≥ Composite Trailing Stop (50-SMA / ATR / 52W-High stop)</td>
+                  <td>Sells if rank drops outside buffer OR price breaches the trailing stop</td>
+                  <td>Cuts individual losers early, holds ~5% cash on average.</td>
+                </tr>
+                <tr>
+                  <td><strong>INDEX_REGIME</strong></td>
+                  <td>Blocks new buys if Benchmark &lt; 200-day SMA (or stock &lt; stop)</td>
+                  <td>Liquidates all holdings to cash if Benchmark closes below its 200-SMA; otherwise sells on rank drop</td>
+                  <td>Macro bear hedge. Shallowest drawdowns, but sits ~27% in cash, creating bull-whipsaw drag.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Position Weighting &amp; Buffer Fill</h3>
+          <ul>
+            <li><strong>EQUAL vs. SCORE_TILTED:</strong> Equal weighting allocates <code>1 / N</code> capital per slot; Score-Tilted allocates proportionally more capital to higher Z-score stocks.</li>
+            <li><strong>Fill From Buffer:</strong> When a Top-N stock fails a technical entry filter (in <code>COMPOSITE_STOP</code> or <code>INDEX_REGIME</code>), <code>fill_from_buffer=True</code> fills the empty slot from Ranks <code>N+1</code> to <code>buffer_rank</code> instead of leaving cash idle.</li>
+          </ul>
+        </div>
+
+        <div class="section-card">
+          <h2>🇮🇳 4. Real-World Indian Friction &amp; Tax Accounting</h2>
+          <p>Backtests often look great on paper until brokerage, STT, and taxes hit. Every single one of the 2,400 runs in this dataset deducts exact Indian equity delivery costs and annual taxes directly from portfolio NAV:</p>
+          <ul>
+            <li><strong>Zerodha Equity Delivery Statutory Charges:</strong> 0.1% STT (buy &amp; sell), 0.00307% NSE transaction fee, ₹10/crore SEBI fee, 18% GST on exchange+SEBI fees, and 0.015% Stamp Duty (buy side only). Brokerage is ₹0.</li>
+            <li><strong>CDSL Depository (DP) Fee:</strong> ₹15.34 (₹13 + 18% GST) charged per scrip sold per day.</li>
+            <li><strong>Indian Financial Year Tax (April 1 – March 31):</strong> Realized gains are tracked by FY and holding period:
+              <ul>
+                <li><strong>STCG (≤ 365 days):</strong> Taxed at <strong>20%</strong>.</li>
+                <li><strong>LTCG (&gt; 365 days):</strong> Taxed at <strong>12.5%</strong> above the ₹1,25,000 annual exemption.</li>
+                <li>Intra-year losses offset gains (STCL offsets STCG then LTCG; LTCL offsets LTCG) and unabsorbed losses carry forward. Tax payable is deducted from portfolio cash after March 31 each year.</li>
+              </ul>
+            </li>
+            <li><strong>0% Idle Cash Yield:</strong> Idle cash earns 0% interest, ensuring all returns come strictly from equity alpha.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: FULL ANALYSIS REPORT ==================== -->
+    <section id="tab-report" class="tab-panel">
+      <div class="prose-container">
+        <div class="hero-banner">
+          <h1>NSE Multi-Horizon Momentum Sweep — Comprehensive Analysis</h1>
+          <p>
+            <strong>2,400 Parameter Configurations Evaluated</strong> · Backtest Period: April 2016 – November 2026 · ₹1.50L Initial Capital · Post-Tax, Post-Charge Net Compounding
+          </p>
+        </div>
+
+        <div class="section-card">
+          <h2>📋 Executive Summary</h2>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead><tr><th>Metric</th><th>Value</th><th>Metric</th><th>Value</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Post-Tax CAGR Range</strong></td><td><strong>+3.72% to +33.16%</strong></td><td><strong>Mean Calmar Ratio</strong></td><td>0.42 (Median 0.40)</td></tr>
+                <tr><td><strong>Mean Post-Tax CAGR</strong></td><td>15.67% (Median 14.67%)</td><td><strong>Mean Sharpe Ratio</strong></td><td>0.57 (Median 0.53)</td></tr>
+                <tr><td><strong>Mean Alpha vs Benchmark</strong></td><td>+2.01%</td><td><strong>Mean Max Drawdown</strong></td><td>−38.63% (Worst −66.91%)</td></tr>
+                <tr><td><strong>Mean Blended Alpha</strong></td><td>+3.94%</td><td><strong>Positive Alpha Configs</strong></td><td>60.5% (77.8% Blended)</td></tr>
+                <tr><td><strong>"Elite" Configs (Calmar ≥ 0.6, CAGR ≥ 15%)</strong></td><td colspan="3"><strong>249 configurations</strong> (10.4% of all runs)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout-emerald">
+            <strong>Key Takeaway:</strong> The strategy generates meaningful alpha across the majority of parameter combinations. However, the best risk-adjusted returns are <strong>heavily concentrated in Nifty Midcap 150 and Smallcap 250</strong>. Large-cap (Nifty 50) consistently underperforms the benchmark on a risk-adjusted basis.
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2>1. Universe is the Dominant Factor</h2>
+          <p>The choice of universe drives more variance in outcomes than any other single parameter.</p>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr><th>Universe</th><th>Mean CAGR</th><th>Max CAGR</th><th>Mean Alpha</th><th>Mean Calmar</th><th>Mean Sharpe</th><th>Mean MDD</th><th>Mean Vol</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Smallcap 250</strong></td><td><strong>21.12%</strong></td><td><strong>33.16%</strong></td><td><strong>+6.31%</strong></td><td>0.45</td><td>0.73</td><td>−46.84%</td><td>24.08%</td></tr>
+                <tr><td><strong>Midcap 150</strong></td><td><strong>18.97%</strong></td><td><strong>30.19%</strong></td><td>+1.74%</td><td><strong>0.51</strong></td><td><strong>0.73</strong></td><td>−40.43%</td><td>20.12%</td></tr>
+                <tr><td><strong>Nifty 500</strong></td><td>18.22%</td><td>27.41%</td><td>+5.08%</td><td>0.37</td><td>0.64</td><td>−49.43%</td><td>23.49%</td></tr>
+                <tr><td>Nifty 100</td><td>10.97%</td><td>15.53%</td><td>−0.13%</td><td>0.41</td><td>0.42</td><td>−28.51%</td><td>17.15%</td></tr>
+                <tr><td>Nifty 50</td><td>9.05%</td><td>13.08%</td><td><strong>−2.96%</strong></td><td>0.34</td><td>0.34</td><td>−27.95%</td><td>14.99%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li><strong>Smallcap 250</strong> delivers the highest raw returns (+21.12% mean) and highest alpha (+6.31%), at the cost of deeper drawdowns (−46.84% mean, up to −64.77%).</li>
+            <li><strong>Midcap 150</strong> offers the best risk-adjusted profile: highest mean Calmar (0.51) with strong CAGR (18.97%) and shallower drawdowns than Smallcap/Nifty 500.</li>
+            <li><strong>Nifty 50 is a negative-alpha universe</strong> — the universe is too small and efficiently priced for cross-sectional momentum to persist after friction and taxes.</li>
+          </ul>
+        </div>
+
+        <div class="section-card">
+          <h2>2. Best Configuration Per Universe</h2>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr><th>Universe</th><th>Lookback</th><th>Freq</th><th>Exit</th><th>Weight</th><th>N</th><th>Post-Tax CAGR</th><th>Alpha</th><th>Calmar</th><th>MDD</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Smallcap 250</strong></td><td>6M_12M_BASELINE</td><td>WEEKLY</td><td>RANK_ONLY</td><td>EQUAL</td><td>10</td><td><strong>33.16%</strong></td><td>+18.37%</td><td>0.70</td><td>−47.40%</td></tr>
+                <tr><td><strong>Midcap 150</strong></td><td>1M_3M_6M_12M_10_10_40_40</td><td>MONTHLY</td><td>RANK_ONLY</td><td>SCORE_TILTED</td><td>10</td><td><strong>30.19%</strong></td><td>+12.95%</td><td><strong>0.81</strong></td><td>−37.48%</td></tr>
+                <tr><td><strong>Nifty 500</strong></td><td>6M_12M_BASELINE</td><td>MONTHLY</td><td>RANK_ONLY</td><td>SCORE_TILTED</td><td>15</td><td>27.41%</td><td>+14.27%</td><td>0.60</td><td>−45.42%</td></tr>
+                <tr><td>Nifty 100</td><td>3M_6M_12M_ANCHORED</td><td>MONTHLY</td><td>RANK_ONLY</td><td>EQUAL</td><td>10</td><td>15.53%</td><td>+4.43%</td><td>0.45</td><td>−34.56%</td></tr>
+                <tr><td>Nifty 50</td><td>6M_12M_BASELINE</td><td>WEEKLY</td><td>RANK_ONLY</td><td>EQUAL</td><td>15</td><td>13.08%</td><td>+1.08%</td><td>0.36</td><td>−35.96%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout-emerald">
+            <strong>Champion Setup:</strong> The Midcap 150 monthly 10/10/40/40 Score-Tilted Top-10 portfolio achieves 30.19% post-tax CAGR, 0.81 Calmar, 53.7% win rate, 2.79× profit factor, and only 214 trades over 10 years.
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2>3. Lookback Scheme Rankings — Longer Horizons Win Decisively</h2>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr><th>Rank</th><th>Lookback Scheme</th><th>Weights (1M/3M/6M/12M)</th><th>Mean CAGR</th><th>Mean Alpha</th><th>Calmar</th><th>Sharpe</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td><strong>6M_12M_BASELINE</strong></td><td>0 / 0 / 50 / 50</td><td><strong>18.60%</strong></td><td><strong>+4.94%</strong></td><td><strong>0.50</strong></td><td><strong>0.70</strong></td></tr>
+                <tr><td>2</td><td><strong>1M_3M_6M_12M_10_10_40_40</strong></td><td>10 / 10 / 40 / 40</td><td><strong>18.22%</strong></td><td>+4.56%</td><td>0.49</td><td>0.67</td></tr>
+                <tr><td>3</td><td><strong>3M_6M_12M_ANCHORED</strong></td><td>0 / 20 / 40 / 40</td><td><strong>18.04%</strong></td><td>+4.38%</td><td>0.48</td><td>0.67</td></tr>
+                <tr><td>4</td><td>1M_3M_6M_12M_10_20_30_40</td><td>10 / 20 / 30 / 40</td><td>17.59%</td><td>+3.94%</td><td>0.47</td><td>0.65</td></tr>
+                <tr><td>5</td><td>3M_6M_12M_EQUAL</td><td>0 / 33 / 33 / 33</td><td>16.90%</td><td>+3.24%</td><td>0.46</td><td>0.62</td></tr>
+                <tr><td>6</td><td>1M_3M_6M_12M_20_20_30_30</td><td>20 / 20 / 30 / 30</td><td>16.47%</td><td>+2.81%</td><td>0.44</td><td>0.60</td></tr>
+                <tr><td>7</td><td>3M_6M_12M_40_40_20</td><td>0 / 40 / 40 / 20</td><td>16.11%</td><td>+2.45%</td><td>0.45</td><td>0.59</td></tr>
+                <tr><td>8</td><td>1M_3M_6M_12M_EQUAL</td><td>25 / 25 / 25 / 25</td><td>15.00%</td><td>+1.34%</td><td>0.40</td><td>0.55</td></tr>
+                <tr><td>9</td><td>3M_6M_FAST</td><td>0 / 50 / 50 / 0</td><td>14.45%</td><td>+0.79%</td><td>0.39</td><td>0.52</td></tr>
+                <tr><td>10</td><td>1M_3M_6M_12M_30_30_20_20</td><td>30 / 30 / 20 / 20</td><td>13.62%</td><td>−0.04%</td><td>0.35</td><td>0.49</td></tr>
+                <tr><td>11</td><td>1M_3M_6M_12M_40_30_20_10</td><td>40 / 30 / 20 / 10</td><td>11.68%</td><td><strong>−1.98%</strong></td><td>0.28</td><td>0.40</td></tr>
+                <tr><td>12</td><td>1M_3M_6M_12M_40_40_10_10</td><td>40 / 40 / 10 / 10</td><td>11.33%</td><td><strong>−2.33%</strong></td><td>0.27</td><td>0.38</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout-rose">
+            <strong>Short-term momentum (1M-heavy) is value-destructive:</strong> Profiles with ≥30% weight on 1-month returns produce negative alpha on average. 1M returns mostly capture mean-reversion noise rather than persistent trend in Indian equities.
+          </div>
+          <h3>Parameter Correlation with Performance</h3>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead><tr><th>Horizon Weight</th><th>Corr with CAGR</th><th>Corr with Calmar</th><th>Corr with Sharpe</th></tr></thead>
+              <tbody>
+                <tr><td><code>w_12m</code> (12-month)</td><td class="text-emerald"><strong>+0.336</strong></td><td class="text-emerald"><strong>+0.439</strong></td><td class="text-emerald"><strong>+0.399</strong></td></tr>
+                <tr><td><code>w_6m</code> (6-month)</td><td class="text-emerald"><strong>+0.282</strong></td><td class="text-emerald"><strong>+0.408</strong></td><td class="text-emerald"><strong>+0.338</strong></td></tr>
+                <tr><td><code>w_3m</code> (3-month)</td><td class="text-rose">−0.255</td><td class="text-rose">−0.312</td><td class="text-rose">−0.302</td></tr>
+                <tr><td><code>w_1m</code> (1-month)</td><td class="text-rose"><strong>−0.316</strong></td><td class="text-rose"><strong>−0.461</strong></td><td class="text-rose"><strong>−0.378</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2>4. Exit Mode, Frequency &amp; Portfolio Sizing</h2>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead><tr><th>Exit Mode</th><th>Runs</th><th>Mean CAGR</th><th>Mean Alpha</th><th>Calmar</th><th>Sharpe</th><th>Mean MDD</th><th>Mean Cash %</th></tr></thead>
+              <tbody>
+                <tr><td><strong>RANK_ONLY</strong></td><td>480</td><td><strong>17.94%</strong></td><td><strong>+4.29%</strong></td><td>0.43</td><td><strong>0.63</strong></td><td>−42.28%</td><td><strong>1.74%</strong></td></tr>
+                <tr><td>COMPOSITE_STOP</td><td>960</td><td>16.14%</td><td>+2.49%</td><td>0.42</td><td>0.58</td><td>−39.14%</td><td>4.94%</td></tr>
+                <tr><td>INDEX_REGIME</td><td>960</td><td>14.05%</td><td>+0.39%</td><td>0.41</td><td>0.53</td><td><strong>−36.30%</strong></td><td><strong>27.17%</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li><strong>Monthly vs. Weekly:</strong> Monthly earns <strong>16.21%</strong> mean CAGR (+2.54% alpha, 497 avg trades) vs. Weekly at <strong>15.13%</strong> (+1.47% alpha, 1,089 avg trades). Monthly cuts statutory &amp; DP charges by ~45%.</li>
+            <li><strong>Equal vs. Score-Tilted:</strong> Near tie (15.64% vs 15.69% mean CAGR, identical 0.42 Calmar).</li>
+            <li><strong>Top 10 vs. Top 15:</strong> Top 10 adds ~0.91% CAGR (16.12% vs 15.21%) via concentration; Top 15 trims volatility (19.17% vs 20.77%).</li>
+          </ul>
+        </div>
+
+        <div class="section-card">
+          <h2>5. Friction, Tax Drag &amp; Drawdown Profile</h2>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead><tr><th>Friction / Risk Metric</th><th>Mean Across All 2,400 Runs</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td>Statutory Charges (STT + NSE + SEBI + GST + Stamp)</td><td>₹55,166</td><td>Median ₹51,851</td></tr>
+                <tr><td>CDSL DP Charges (₹15.34/scrip sell)</td><td>₹12,903</td><td>Weekly is 2.1× higher than Monthly</td></tr>
+                <tr><td>STCG Tax Paid (20%)</td><td>₹1,32,342</td><td>Dominates tax bill (short avg holding periods)</td></tr>
+                <tr><td>LTCG Tax Paid (12.5% &gt; ₹1.25L)</td><td>₹2,877</td><td>Higher in Monthly Midcap/Smallcap winners</td></tr>
+                <tr><td><strong>Pre-Tax minus Post-Tax CAGR Drag</strong></td><td><strong>1.57%</strong></td><td>Median 1.64% annual tax/charge drag</td></tr>
+                <tr><td><strong>Strategy Mean Max Drawdown</strong></td><td><strong>−38.63%</strong></td><td>5.15% shallower than Benchmark Mean (−43.78%)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2>6. Actionable Recommendations</h2>
+          <div class="rec-grid">
+            <div class="rec-card">
+              <div class="rec-tag text-emerald">Recommended · Best Risk-Adjusted</div>
+              <h4>Midcap 150 · Monthly · 10/10/40/40</h4>
+              <p><code>RANK_ONLY · SCORE_TILTED · Top 10</code></p>
+              <p style="margin-top:0.4rem;"><strong>30.19%</strong> Post-Tax CAGR · <strong>0.81</strong> Calmar · <strong>1.07</strong> Sharpe · −37.48% MDD · 214 trades</p>
+            </div>
+            <div class="rec-card">
+              <div class="rec-tag text-amber">Aggressive · Maximum Return</div>
+              <h4>Smallcap 250 · Weekly · 6M_12M_BASELINE</h4>
+              <p><code>RANK_ONLY · EQUAL · Top 10</code></p>
+              <p style="margin-top:0.4rem;"><strong>33.16%</strong> Post-Tax CAGR · <strong>0.70</strong> Calmar · <strong>1.08</strong> Sharpe · −47.40% MDD · 361 trades</p>
+            </div>
+            <div class="rec-card">
+              <div class="rec-tag text-cyan">Conservative · Lowest Drawdown</div>
+              <h4>Midcap 150 · Weekly · 6M_12M_BASELINE</h4>
+              <p><code>COMPOSITE_STOP · SCORE_TILTED · No Buffer · Top 15</code></p>
+              <p style="margin-top:0.4rem;"><strong>23.30%</strong> Post-Tax CAGR · <strong>0.84</strong> Calmar · <strong>1.00</strong> Sharpe · <strong>−27.71%</strong> MDD</p>
+            </div>
+          </div>
+          <div class="callout callout-amber" style="margin-top:1rem;">
+            <strong>What to Avoid:</strong> Do not run factor momentum on Nifty 50; do not overweight 1-month returns (≥30% 1M weight); and avoid pairing Weekly rebalancing with <code>INDEX_REGIME</code> (excessive whipsaw cash drag + turnover friction).
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Row Detail Modal -->
+  <div id="detail-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title" style="font-size:1.1rem;font-weight:800;">Configuration Details</h3>
+          <div id="modal-subtitle" style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.2rem;"></div>
+        </div>
+        <button class="btn btn-sm" id="modal-close">✕ Close</button>
+      </div>
+      <div id="modal-body" class="modal-grid"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    NSE Factor Momentum Systematic Backtest Sweep (2,400 Configurations) · Static GitHub Pages Dashboard
+  </footer>
+
+  <script src="data/sweep_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
